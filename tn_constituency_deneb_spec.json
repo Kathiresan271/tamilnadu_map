@@ -1,0 +1,124 @@
+{
+  "$schema": "https://vega.github.io/schema/vega/v5.json",
+  "description": "Tamil Nadu Constituency Isolation Map for Power BI Deneb",
+  "width": 400,
+  "height": 550,
+  "autosize": "fit",
+  "padding": 5,
+
+  "data": [
+    {
+      "name": "dataset"
+    },
+    {
+      "name": "constituencies",
+      "url": "https://raw.githubusercontent.com/YOUR_GITHUB/tamilnadu_constituencies.json",
+      "_comment": "IMPORTANT: Replace the url above with your hosted TopoJSON URL. See instructions below.",
+      "format": {
+        "type": "topojson",
+        "feature": "tamilnadu_constituencies"
+      },
+      "transform": [
+        {
+          "type": "lookup",
+          "from": "dataset",
+          "key": "Constituency_Name",
+          "fields": ["properties.constituency_name"],
+          "values": ["__selected__"],
+          "as": ["pbi_selected"],
+          "default": "neutral"
+        }
+      ]
+    },
+    {
+      "name": "selected_feature",
+      "source": "constituencies",
+      "transform": [
+        {
+          "type": "filter",
+          "expr": "datum.pbi_selected === 'on'"
+        }
+      ]
+    }
+  ],
+
+  "signals": [
+    {
+      "name": "anySelected",
+      "update": "length(data('selected_feature')) > 0"
+    },
+    {
+      "name": "mapData",
+      "update": "anySelected ? data('selected_feature') : data('constituencies')"
+    },
+    {
+      "name": "projFit",
+      "update": "anySelected ? {'type': 'mercator'} : {'type': 'mercator'}"
+    }
+  ],
+
+  "projections": [
+    {
+      "name": "projection",
+      "type": "mercator",
+      "fit": {
+        "signal": "anySelected ? data('selected_feature') : data('constituencies')"
+      },
+      "extent": [[10, 10], [{"signal": "width - 10"}, {"signal": "height - 10"}]]
+    }
+  ],
+
+  "scales": [
+    {
+      "name": "colorScale",
+      "type": "ordinal",
+      "domain": ["on", "off", "neutral"],
+      "range": ["#1a6faf", "#d0e4f5", "#e8e8e8"]
+    }
+  ],
+
+  "marks": [
+    {
+      "type": "shape",
+      "from": {"data": "constituencies"},
+      "encode": {
+        "enter": {
+          "strokeWidth": {"value": 0.5}
+        },
+        "update": {
+          "fill": {
+            "signal": "anySelected ? (datum.pbi_selected === 'on' ? '#1a6faf' : 'transparent') : (datum.pbi_selected === 'on' ? '#1a6faf' : '#d0e4f5')"
+          },
+          "stroke": {
+            "signal": "anySelected ? (datum.pbi_selected === 'on' ? '#0d4a7a' : 'transparent') : '#aaaaaa'"
+          },
+          "strokeWidth": {
+            "signal": "anySelected ? (datum.pbi_selected === 'on' ? 1.2 : 0) : 0.5"
+          },
+          "tooltip": {
+            "signal": "{'Constituency': datum.properties.constituency_name, 'District': datum.properties.district, 'No': datum.properties.constituency_no}"
+          }
+        }
+      },
+      "transform": [
+        {"type": "geoshape", "projection": "projection"}
+      ]
+    },
+    {
+      "type": "text",
+      "encode": {
+        "update": {
+          "x": {"signal": "width / 2"},
+          "y": {"signal": "height - 16"},
+          "text": {
+            "signal": "anySelected ? upper(data('selected_feature')[0].properties.constituency_name) : 'Select a constituency from the slicer'"
+          },
+          "align": {"value": "center"},
+          "fontSize": {"signal": "anySelected ? 13 : 11"},
+          "fontWeight": {"signal": "anySelected ? 'bold' : 'normal'"},
+          "fill": {"signal": "anySelected ? '#0d4a7a' : '#999999'"}
+        }
+      }
+    }
+  ]
+}
